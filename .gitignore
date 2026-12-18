@@ -5,3 +5,4 @@ dist/
 *.log
 .omc/
 .netlify/
+netlify/functions/

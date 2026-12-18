@@ -1,9 +1,9 @@
 import type { Config } from "@netlify/functions";
 import type { FastifyInstance } from "fastify";
-import { buildApp } from "../../apps/api/src/app.js";
-import { createDb, databaseUrl } from "../../apps/api/src/db/client.js";
-import { devMailer, smtpMailer, type Deps } from "../../apps/api/src/lib/deps.js";
-import { blobStorage } from "../../apps/api/src/lib/storage.js";
+import { buildApp } from "../apps/api/src/app.js";
+import { createDb, databaseUrl } from "../apps/api/src/db/client.js";
+import { devMailer, smtpMailer, type Deps } from "../apps/api/src/lib/deps.js";
+import { blobStorage } from "../apps/api/src/lib/storage.js";
 
 /*
  * The whole API as one Netlify function. Fastify is built once per instance and requests go through `inject`,

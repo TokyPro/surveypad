@@ -3,7 +3,7 @@
   publish = "apps/web/dist"
 
 [build.environment]
-  NODE_VERSION = "24"
+  NODE_VERSION = "22"
 
 [functions]
   directory = "netlify/functions"
@@ -11,7 +11,7 @@
   # Kept as real packages: pdfkit reads its font files from disk, pg has an optional native driver.
   external_node_modules = ["pdfkit", "pg"]
 
-# The API is served by netlify/functions/api.mts (path /api/*). Everything else is the single-page app.
+# The API is served by netlify/api.mts (path /api/*), bundled into netlify/functions/api.mjs at build time. Everything else is the single-page app.
 [[redirects]]
   from = "/*"
   to = "/index.html"
