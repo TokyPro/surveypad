@@ -18,23 +18,37 @@ Prérequis : Node 22+, PostgreSQL 16+ accessible. Par défaut l'API utilise
 
 ```bash
 npm install
-npm run db:seed      # migrations + données de démo (barème, jours fériés gov.uk, comptes)
+npm run db:seed      # migrations + données de la démo + jours fériés gov.uk
 npm run dev          # API http://127.0.0.1:8787 + web http://127.0.0.1:5173
 ```
 
-Comptes de démonstration (mot de passe `surveypad-demo`, surcharger avec `SEED_PASSWORD`) :
+`db:seed` charge les données de la page de démonstration et peut être relancé : il n'ajoute que ce qui manque.
 
-| Compte | Rôle | Branche |
+| Compte | Rôle | Mot de passe |
 |---|---|---|
-| admin@surveypad.local | admin | South |
-| manager@surveypad.local | manager | South |
-| surveyor@surveypad.local | surveyor | South |
-| surveyor2@surveypad.local | surveyor | North |
+| admin@surveypad.local | admin | `demo-admin` |
+| dan.morris@surveypad.local | surveyor | `demo-surveyor` |
+| kerry.walsh@surveypad.local | surveyor | `demo-surveyor` |
+| lee.grant@surveypad.local | surveyor | `demo-surveyor` |
+
+Il crée aussi 8 agences, 96 tarifs, 675 produits, un modèle à prix fixe et 7 dossiers (J-24098 à J-24120).
+**Ces mots de passe sont connus : les changer avant d'ouvrir le serveur à d'autres.**
+L'interface est entièrement en anglais ; la documentation reste en français.
 
 Variables : `DATABASE_URL`, `PORT` (8787), `HOST`, `SURVEYPAD_JWT_SECRET` (secret de session,
 à définir hors développement), `SURVEYPAD_AUTO_MIGRATE=0` pour ne pas migrer au démarrage.
 
-Tests : `npm test` (26 tests moteur + 9 tests API sur la base `surveypad_test`,
+| Variable | Rôle |
+|---|---|
+| `FILES_DIR` | Dossier des photos et des PDF envoyés (`.data/files` par défaut). **À sauvegarder avec la base.** |
+| `SMTP_URL`, `MAIL_FROM` | Serveur d'envoi, ex. `smtps://compte:secret@smtp.exemple:465`. Sans lui, l'envoi est enregistré mais aucun e-mail ne part, et l'écran le signale. |
+| `COMPANY_NAME`, `COMPANY_ADDRESS`, `COMPANY_PHONE`, `COMPANY_TERMS_URL` | En-tête et conditions du PDF (lignes d'adresse séparées par `\|`). |
+
+Après `npm run build`, `npm start` sert l'API **et** l'interface sur le même port. Le mode hors
+ligne complet (ouverture sans réseau) n'existe que sur cette version, en HTTPS ou sur `localhost` ;
+`npm run dev` n'installe pas le service worker.
+
+Tests : `npm test` (moteur et API, sur la base `surveypad_test`,
 `TEST_DATABASE_URL` pour la changer). Vérification de types : `npm run typecheck`.
 
 ## Ce qui fonctionne
@@ -53,9 +67,16 @@ Tests : `npm test` (26 tests moteur + 9 tests API sur la base `surveypad_test`,
   tombe si le prix change), envoi qui fige la révision et sa copie du relevé, acceptation,
   révisions (10 max) qui conservent les tarifs des tâches déjà chiffrées, suppression d'un
   brouillon qui remet le dossier dans son état précédent.
-- **Tarifs** : books versionnés, import CSV avec aperçu (ajoutées / modifiées / retirées /
+- **Tarifs** : books versionnés, import Excel (`.xlsx`) ou CSV avec aperçu (ajoutées / modifiées / retirées /
   tâches automatiques manquantes), création d'un brouillon puis activation ; un import ne
   remplace jamais le tarif actif.
+- **Photos** : par pièce, réduites sur la tablette (2000 px, sans position GPS), refusées sur site
+  sécurisé ; une photo retirée reste conservée pour les devis déjà envoyés.
+- **Hors ligne** : dossiers ouverts consultables, relevé, nouvelles pièces et photos enregistrés sur
+  l'appareil puis envoyés au retour du réseau ; conflit affiché champ par champ, rien n'est écrasé.
+  Valider, chiffrer et envoyer exigent le réseau.
+- **Documents** : PDF du devis joint à l'e-mail et conservé à l'identique, exports Acumatica
+  (A, B, C, E, F, G, H et budget) en CSV.
 - **Interface** : connexion, liste des dossiers avec SLA, fiche dossier (détails, relevé avec
   éditeur complet et aperçu de prix local, devis avec lignes/totaux/contribution/actions,
   historique + audit), tarifs, réglages et modèles à prix fixe.
@@ -66,16 +87,12 @@ Tests : `npm test` (26 tests moteur + 9 tests API sur la base `surveypad_test`,
   fournisseur de développement derrière la même interface), rôles vérifiés route par route
   (fait) et tests de droits exhaustifs.
 - Étape 4 : croquis sur grille (l'éditeur gère largeur × longueur ; le champ `outline` et le
-  solveur géométrique sont dans le moteur mais pas encore dessinés), photos et fichiers
-  (table `files` non créée), mode hors ligne (IndexedDB + file d'envoi), import de plan, dictée,
-  signature.
-- Étape 5 : PDF du devis (Playwright), envoi réel des e-mails (Microsoft Graph — aujourd'hui
-  l'envoi écrit dans `outbox` avec le mailer de développement), exports Acumatica (fonctions
-  prêtes dans le moteur, pas encore exposées en route), portail d'acceptation client.
+  solveur géométrique sont dans le moteur mais pas encore dessinés), perte proposée selon le format (`suggestWaste` existe dans le moteur,
+  pas dans l'écran), import de plan, dictée, signature, essais sur une vraie tablette.
+- Étape 5 : **conditions du PDF à remplacer par celles de Crown** (`apps/api/src/lib/quote-pdf.ts`),
+  envoi par Microsoft Graph si SMTP ne convient pas, portail d'acceptation client.
 - Étape 6 : Job Sheet, Stock Sheet, paie des poseurs, RAMS, COSHH, archives.
 - Étape 7 : alertes SLA, rapport hebdomadaire, SharePoint, API Acumatica, IA.
-- Import Excel (`.xlsx`) : l'import de tarifs lit le CSV ; le classeur Crown devra être converti
-  ou lu avec une bibliothèque xlsx.
 - Reprise des sauvegardes JSON de l'ancien outil (`tools/legacy-import`).
 
 ## Décisions d'implémentation (écarts au plan)

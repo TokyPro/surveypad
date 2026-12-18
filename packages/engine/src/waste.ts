@@ -1,6 +1,7 @@
 import { FINISH } from "./finishes.js";
 import { roomOutline, type Point } from "./geometry.js";
 import type { Room } from "./schema.js";
+import { stairSizes } from "./stairs.js";
 
 const BREAKAGE_PCT = 2, TRIM = 0.1, SAMPLES = 8;
 
@@ -75,17 +76,61 @@ function rollLength(p: Point[], roll: number): { metres: number; drops: number }
   return best;
 }
 
-/** Waste worked out from the size the product is sold in. Null for stairs and rooms not measured yet. */
-export function suggestWaste(r: Room): { pct: number; note: string } | null {
-  if (r.kind === "stairs") return null;
+/** Pieces as long as `size` needed to cut these lengths, the longest first. */
+function piecesFor(lengths: number[], size: number): number {
+  const used: number[] = [];
+  for (const d of [...lengths].sort((a, b) => b - a)) {
+    const i = used.findIndex((u) => u + d <= size + 1e-9);
+    if (i < 0) used.push(d); else used[i]! += d;
+  }
+  return used.length;
+}
+
+export interface Waste { pct: number; note: string; /** What to buy, e.g. "84 tiles". Stairways only. */ units?: string }
+const sizeText = { tile: (a: number, b: number) => (a === b ? (a >= 1 ? `${a} × ${b} m tiles` : `${a * 100} × ${b * 100} cm tiles`) : a > 1 ? `${a} m × ${Math.round(b * 100)} cm boards` : `${+(a * 100).toFixed(1)} × ${+(b * 100).toFixed(1)} cm planks`) };
+
+/**
+ * Every step needs a tread and a riser as wide as the stairs. Tiles: strips are cut across the tile, sharing one when they
+ * fit, and narrow side strips are shared between steps. Rolls: tread, riser and nosing wrap are one piece, cut side by side.
+ */
+function stairWaste(r: Room): Waste | null {
+  const g = stairSizes(r), unit = FINISH[r.finish].unit;
+  if (!g) return null;
+  const w = g.width, tread = r.stairs.tread!, riser = r.stairs.riser!;
+  if ("tile" in unit) {
+    const [a, b] = unit.tile, turns: [number, number][] = a === b ? [[a, b]] : [[a, b], [b, a]];
+    const steps = Math.min(...turns.map(([tw, th]) => {
+      const strips = (d: number) => { const out: number[] = []; for (; d > th + 1e-9; d -= th) out.push(th); if (d > 1e-6) out.push(d); return out; };
+      const rows = piecesFor(Array.from({ length: g.steps }, () => [...strips(tread), ...strips(riser)]).flat(), th);
+      const whole = Math.floor(w / tw + 1e-9), rest = w - whole * tw;
+      return whole * rows + (rest > 1e-3 ? Math.ceil(rows / Math.max(1, Math.floor(tw / rest + 1e-9))) : 0);
+    }));
+    const land = g.squares ? g.squares * countTiles([[0, 0], [w, 0], [w, w], [0, w]], unit.tile) : 0, all = steps + land;
+    return {
+      pct: Math.max(0, Math.round(((all * a * b) / g.area - 1) * 100 + BREAKAGE_PCT)), units: `${all} tiles`,
+      note: `${sizeText.tile(a, b)}: about ${Math.round((steps / g.steps) * 10) / 10} per step${land ? ` and ${land} for landings` : ""}, ${all} in all (${(all * a * b).toFixed(1)} m² for ${g.area.toFixed(1)} m² of treads, risers and landings), plus ${BREAKAGE_PCT}% breakage. Cutting from whole tiles covers the fitting allowances.`,
+    };
+  }
+  const piece = w + TRIM, deep = tread + riser + 0.05;
+  let length = piece <= unit.roll ? Math.ceil(g.steps / Math.floor(unit.roll / piece)) * deep : Math.ceil(g.steps / Math.max(1, Math.floor(unit.roll / deep))) * piece;
+  if (g.squares) length += Math.ceil(g.squares / Math.max(1, Math.floor(unit.roll / piece))) * piece;
+  return {
+    pct: Math.max(0, Math.round(((unit.roll * length) / g.area - 1) * 100)), units: `${length.toFixed(1)} m of ${unit.roll} m roll`,
+    note: `${unit.roll} m roll: ${length.toFixed(1)} m of roll (${(unit.roll * length).toFixed(1)} m²) for ${g.area.toFixed(1)} m² of treads, risers and landings, with each step's tread, riser and nosing wrap (plus 10 cm trim) cut side by side across it.`,
+  };
+}
+
+/** Waste worked out from the size the product is sold in. Null until the measurements are in. */
+export function suggestWaste(r: Room): Waste | null {
+  if (r.kind === "stairs") return stairWaste(r);
   const o = roomOutline(r);
   if (!o.ok || !(o.area > 0)) return null;
   const unit = FINISH[r.finish].unit;
   if ("tile" in unit) {
     const n = countTiles(o.points, unit.tile);
     if (!Number.isFinite(n)) return null;
-    return { pct: Math.max(0, Math.round(((n * unit.tile[0] * unit.tile[1]) / o.area - 1) * 100 + BREAKAGE_PCT)), note: `${n} pieces of ${unit.tile[0]} × ${unit.tile[1]} m, plus ${BREAKAGE_PCT}% breakage` };
+    return { pct: Math.max(0, Math.round(((n * unit.tile[0] * unit.tile[1]) / o.area - 1) * 100 + BREAKAGE_PCT)), note: `${sizeText.tile(...unit.tile)}: ${n} for ${o.area.toFixed(1)} m², plus ${BREAKAGE_PCT}% breakage.` };
   }
   const { metres, drops } = rollLength(o.points, unit.roll);
-  return { pct: Math.max(0, Math.round(((metres * unit.roll) / o.area - 1) * 100)), note: `${drops} drop${drops === 1 ? "" : "s"} of ${unit.roll} m roll, ${metres.toFixed(1)} m in all with trim` };
+  return { pct: Math.max(0, Math.round(((metres * unit.roll) / o.area - 1) * 100)), note: `${unit.roll} m roll: ${drops} drop${drops === 1 ? "" : "s"}, ${metres.toFixed(1)} m of roll including 10 cm trim on each.` };
 }

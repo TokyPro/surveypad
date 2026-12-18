@@ -20,7 +20,7 @@ export function acumatica(p: Priced, f: AcumaticaFormat): Table {
   };
   const external = p.lines.some((l) => l.kind === "external");
   const lines = external ? p.lines.filter((l) => l.kind === "external") : p.lines, c = p.costing.categories;
-  const describe = (l: Line) => (external ? l.task : `${l.room} - ${l.task}${l.product ? ` - ${l.product}` : ""}`);
+  const describe = (l: Line) => (external ? l.task : `${l.room} - ${l.task}${l.product && !l.task.startsWith(l.product) ? ` - ${l.product}` : ""}`);
   const total = ["Quotation Total", "", "", money(p.subtotal), ...ACCOUNT];
   if (f === "A") return { head: HEAD, rows: [total, ...lines.map((l) => [describe(l), "", "", "", ...ACCOUNT])] };
   if (f === "B") return { head: HEAD, rows: [total] };
@@ -32,7 +32,7 @@ export function acumatica(p: Priced, f: AcumaticaFormat): Table {
     ],
   };
   if (external) return { head: NOTE_HEAD, rows: lines.map((l) => [l.task, "", "1", money(l.sell), money(l.sell), ...ACCOUNT]) };
-  if (f === "E") return { head: HEAD, rows: lines.map((l) => [`${describe(l)} (${l.unit})`, String(l.quantity), money(l.sell / l.quantity), money(l.sell), ...ACCOUNT]) };
+  if (f === "E") return { head: HEAD, rows: lines.map((l) => [`${describe(l)} (${l.unit})`, String(l.quantity), money(l.quantity ? l.sell / l.quantity : 0), money(l.sell), ...ACCOUNT]) };
   const label = (r: Priced["rooms"][number]) => (r.count > 1 ? `${r.name} × ${r.count}` : r.name);
   const rooms = p.rooms.map((r) => ({ r, own: lines.filter((l) => l.roomId === r.id) })).filter((x) => x.own.length);
   if (f === "F") return { head: HEAD, rows: rooms.map(({ r }) => [label(r), "", "", money(r.sell), ...ACCOUNT]) };

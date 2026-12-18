@@ -41,6 +41,22 @@ export const jobs = pgTable(
     clientContact: text("client_contact").notNull().default(""),
     clientEmail: text("client_email").notNull().default(""),
     clientRef: text("client_ref").notNull().default(""),
+    /** Procurement framework the work comes through, as used on the request. */
+    framework: text("framework").notNull().default(""),
+    acumaticaQuote: text("acumatica_quote").notNull().default(""),
+    contactPhone: text("contact_phone").notNull().default(""),
+    siteType: text("site_type").notNull().default(""),
+    /** Occupied during the works: "yes", "no", or "" while nobody knows. */
+    liveSite: text("live_site").notNull().default(""),
+    cameInBy: text("came_in_by").notNull().default(""),
+    /** Active, on hold, lost...: said by the job's owner. `status` only says where the quote stands. */
+    jobState: text("job_state").notNull().default("active"),
+    sample: boolean("sample").notNull().default(false),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    /** Follow-up of a quote the client has not answered yet. */
+    quoteFollow: jsonb("quote_follow").notNull().default({}),
+    sheets: jsonb("sheets").notNull().default({}),
+    rams: jsonb("rams"),
     siteName: text("site_name").notNull().default(""),
     siteAddress: text("site_address").notNull().default(""),
     sitePostcode: text("site_postcode").notNull().default(""),
@@ -96,6 +112,31 @@ export const rooms = pgTable(
   (t) => [index("rooms_job_idx").on(t.jobId)],
 );
 
+/**
+ * Photographs taken during the survey. A removed photo keeps its row and its file: a quote already sent lists the
+ * photos it was made from.
+ */
+export const files = pgTable(
+  "files",
+  {
+    id: uuid("id").primaryKey(),
+    jobId: uuid("job_id").notNull().references(() => jobs.id, { onDelete: "cascade" }),
+    roomId: uuid("room_id").references(() => rooms.id, { onDelete: "set null" }),
+    /** "photo", or a document of the survey such as a drawing or the Excel quote. */
+    kind: text("kind").notNull().default("photo"),
+    caption: text("caption").notNull().default(""),
+    /** Tag, pin on the plan and what the picture prices. */
+    meta: jsonb("meta").notNull().default({}),
+    mime: text("mime").notNull(),
+    size: integer("size").notNull(),
+    storageKey: text("storage_key").notNull(),
+    createdByName: text("created_by_name").notNull().default(""),
+    createdAt: createdAt(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+  },
+  (t) => [index("files_job_idx").on(t.jobId)],
+);
+
 export const rateBooks = pgTable("rate_books", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
@@ -122,6 +163,54 @@ export const rateItems = pgTable(
   },
   (t) => [uniqueIndex("rate_items_book_task_idx").on(t.rateBookId, t.task)],
 );
+
+/** What floorcoverings, underlays and nosings cost, by price source. Rooms copy the name and the cost. */
+export const products = pgTable(
+  "products",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    source: text("source").notNull(),
+    name: text("name").notNull(),
+    finish: text("finish").notNull(),
+    cost: money("cost").notNull(),
+    unit: text("unit").notNull().default("m2"),
+    supplier: text("supplier").notNull().default(""),
+    maker: text("maker").notNull().default(""),
+  },
+  (t) => [uniqueIndex("products_source_name_idx").on(t.source, t.name)],
+);
+
+/** Where product prices come from and how often they should be renewed. Products point to a source by its name. */
+export const priceSources = pgTable("price_sources", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull().unique(),
+  supplier: text("supplier").notNull().default(""),
+  type: text("type").notNull().default("excel"),
+  covers: text("covers").notNull().default("products"),
+  schedule: text("schedule").notNull().default("manual"),
+  link: text("link").notNull().default(""),
+  notes: text("notes").notNull().default(""),
+  builtIn: boolean("built_in").notNull().default(false),
+  lastAt: timestamp("last_at", { withTimezone: true }),
+  lastByName: text("last_by_name").notNull().default(""),
+  lastFile: text("last_file").notNull().default(""),
+  /** The products before the last upload, so it can be undone. */
+  previous: jsonb("previous"),
+  createdAt: createdAt(),
+});
+
+/**
+ * Reference data that is always read whole: materials, warehouse stock, client price lists, risk assessments, the
+ * method statement and the COSHH register. One row each, replaced by an upload, with the version before it.
+ */
+export const library = pgTable("library", {
+  kind: text("kind").primaryKey(),
+  data: jsonb("data").notNull(),
+  fileName: text("file_name").notNull().default(""),
+  updatedByName: text("updated_by_name").notNull().default(""),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  previous: jsonb("previous"),
+});
 
 export const roomTemplates = pgTable("room_templates", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -165,6 +254,10 @@ export const quoteRevisions = pgTable(
     sentByName: text("sent_by_name").notNull().default(""),
     deliveredTo: text("delivered_to").notNull().default(""),
     delivery: jsonb("delivery"),
+    /** Set while the e-mail is leaving: nobody else can send, reprice or delete the draft meanwhile. */
+    sendingAt: timestamp("sending_at", { withTimezone: true }),
+    /** The exact PDF the client received. */
+    pdfKey: text("pdf_key").notNull().default(""),
     acceptedAt: timestamp("accepted_at", { withTimezone: true }),
     acceptedByName: text("accepted_by_name").notNull().default(""),
     createdBy: uuid("created_by").references(() => users.id),

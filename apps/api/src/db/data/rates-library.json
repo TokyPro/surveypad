@@ -1,0 +1,484 @@
+{
+ "stock": [
+  {
+   "id": "stk_s0",
+   "name": "Heckmondwike Broadrib carpet tile 50x50cm, Charcoal",
+   "ftype": "carpet_tile",
+   "qty": 180,
+   "price": 13.4,
+   "warehouse": "Warrington",
+   "notes": "Part pallet"
+  },
+  {
+   "id": "stk_s1",
+   "name": "Interface Heuga 727 carpet tile 50x50cm, Granite",
+   "ftype": "carpet_tile",
+   "qty": 95,
+   "price": null,
+   "warehouse": "Warrington",
+   "notes": "Overrun from a previous job"
+  },
+  {
+   "id": "stk_s2",
+   "name": "Burmatex Tivoli carpet tile 50x50cm, Blue",
+   "ftype": "carpet_tile",
+   "qty": 30,
+   "price": 18.5,
+   "warehouse": "Warrington",
+   "notes": ""
+  },
+  {
+   "id": "stk_s3",
+   "name": "Tufted heavy contract broadloom (4m), Grey",
+   "ftype": "broadloom",
+   "qty": 120,
+   "price": null,
+   "warehouse": "Warrington",
+   "notes": "Two part rolls"
+  },
+  {
+   "id": "stk_s4",
+   "name": "Heckmondwike Broadrib sheet (2m), Navy",
+   "ftype": "broadloom",
+   "qty": 40,
+   "price": 14.2,
+   "warehouse": "Warrington",
+   "notes": ""
+  },
+  {
+   "id": "stk_s5",
+   "name": "Polyflor Polysafe Standard PUR 2mm, Slate",
+   "ftype": "safety_vinyl",
+   "qty": 140,
+   "price": 15.9,
+   "warehouse": "Warrington",
+   "notes": ""
+  },
+  {
+   "id": "stk_s6",
+   "name": "Altro Wood Safety, Light Oak",
+   "ftype": "safety_vinyl",
+   "qty": 60,
+   "price": null,
+   "warehouse": "Warrington",
+   "notes": ""
+  },
+  {
+   "id": "stk_s7",
+   "name": "Polyflor Forest FX PUR 2mm sheet, Oak",
+   "ftype": "sheet_vinyl",
+   "qty": 75,
+   "price": 11.8,
+   "warehouse": "Warrington",
+   "notes": ""
+  },
+  {
+   "id": "stk_s8",
+   "name": "Forbo Marmoleum Real 2.5mm, 3038",
+   "ftype": "linoleum",
+   "qty": 50,
+   "price": null,
+   "warehouse": "Warrington",
+   "notes": ""
+  },
+  {
+   "id": "stk_s9",
+   "name": "Karndean Van Gogh glue-down vinyl tiles, Oak",
+   "ftype": "lvt",
+   "qty": 45,
+   "price": 27.5,
+   "warehouse": "Warrington",
+   "notes": ""
+  },
+  {
+   "id": "stk_s10",
+   "name": "Heckmondwike Hippo entrance matting, 2m roll, Black",
+   "ftype": "matting",
+   "qty": 12,
+   "price": null,
+   "warehouse": "Warrington",
+   "notes": ""
+  }
+ ],
+ "priceLists": [
+  {
+   "id": "cp_example_housing",
+   "name": "Example Housing Price List",
+   "client": "Example Housing",
+   "rebate": 0,
+   "items": [
+    {
+     "code": "FL1",
+     "desc": "Remove existing floor covering",
+     "unit": "m2",
+     "price": 2.6,
+     "mat": "",
+     "waste": 0,
+     "use": "uplift",
+     "task": "",
+     "ftype": ""
+    },
+    {
+     "code": "FL2",
+     "desc": "Barrier matting: EQUAL & APPROVED to Boulevard 5000HD Kestrel/Moorhen",
+     "unit": "m2",
+     "price": 77.68,
+     "mat": 42.76,
+     "waste": 10,
+     "use": "floor",
+     "task": "",
+     "ftype": "matting"
+    },
+    {
+     "code": "FL3",
+     "desc": "Entrances / foyer / reception: EQUAL & APPROVED to Adventurer Tile Nile Brown",
+     "unit": "m2",
+     "price": 44.96,
+     "mat": 19.94,
+     "waste": 3,
+     "use": "floor",
+     "task": "",
+     "ftype": "carpet_tile"
+    },
+    {
+     "code": "FL4",
+     "desc": "Ground floor corridors: EQUAL & APPROVED to Adventurer Tile Nile Brown",
+     "unit": "m2",
+     "price": 51.28,
+     "mat": 23.14,
+     "waste": 15,
+     "use": "floor",
+     "task": "",
+     "ftype": "carpet_tile"
+    },
+    {
+     "code": "FL5",
+     "desc": "Ground floor ancillary rooms: EQUAL & APPROVED to Adventurer Tile Nile Brown",
+     "unit": "m2",
+     "price": 56.38,
+     "mat": 27.83,
+     "waste": 15,
+     "use": "floor",
+     "task": "",
+     "ftype": "carpet_tile"
+    },
+    {
+     "code": "FL6",
+     "desc": "Upper floor corridors: EQUAL & APPROVED to Bodega Tile Barley / Anthracite",
+     "unit": "m2",
+     "price": 34.79,
+     "mat": 14.04,
+     "waste": 10,
+     "use": "floor",
+     "task": "",
+     "ftype": "carpet_tile"
+    },
+    {
+     "code": "FL7",
+     "desc": "Upper floor ancillary rooms: EQUAL & APPROVED to Bodega Broadloom Barley / Anthracite",
+     "unit": "m2",
+     "price": 33.14,
+     "mat": 10.58,
+     "waste": 10,
+     "use": "floor",
+     "task": "",
+     "ftype": "broadloom"
+    },
+    {
+     "code": "FL8",
+     "desc": "Lounge: EQUAL & APPROVED to Genus Broadloom Beachwood / Graphite Storm",
+     "unit": "m2",
+     "price": 38.01,
+     "mat": 20.5,
+     "waste": 15,
+     "use": "floor",
+     "task": "",
+     "ftype": "broadloom"
+    },
+    {
+     "code": "FL9",
+     "desc": "Stairs: EQUAL & APPROVED to Bodega Tile Barley / Anthracite as corridors unless directly off reception / ground floor corridors where Adventurer must be used up to nearest fire door on the above floor (or the full length of the staircase if it is continuous)",
+     "unit": "m2",
+     "price": 28.22,
+     "mat": 13.94,
+     "waste": 10,
+     "use": "floor",
+     "task": "",
+     "ftype": "carpet_tile"
+    },
+    {
+     "code": "FL10",
+     "desc": "Joining strip: Carpet to carpet - TT25M + AFT 14  silver per lm",
+     "unit": "m",
+     "price": 28.33,
+     "mat": 6.76,
+     "waste": 25,
+     "use": "threshold",
+     "task": "",
+     "ftype": ""
+    },
+    {
+     "code": "FL11",
+     "desc": "Joining strip: carpet to vinyl - RT35M + AFT 13  silver per lm",
+     "unit": "m",
+     "price": 34.8,
+     "mat": 14.81,
+     "waste": 25,
+     "use": "threshold",
+     "task": "",
+     "ftype": ""
+    },
+    {
+     "code": "FL12",
+     "desc": "Single layer of screed where required",
+     "unit": "m2",
+     "price": 9.85,
+     "mat": 4.1,
+     "waste": "",
+     "use": "latex",
+     "task": "",
+     "ftype": ""
+    },
+    {
+     "code": "FL13",
+     "desc": "Barrier matting: EQUAL & APPROVED to Boulevard 5000HD Kestrel/Moorhen",
+     "unit": "m2",
+     "price": 90.56,
+     "mat": 37.48,
+     "waste": 10,
+     "use": "floor",
+     "task": "",
+     "ftype": "matting"
+    },
+    {
+     "code": "FL14",
+     "desc": "Entrances / foyer / reception:   EQUAL & APPROVED to Adventurer 2m PVC Nile Brown",
+     "unit": "m2",
+     "price": 46.63,
+     "mat": 30.89,
+     "waste": 15,
+     "use": "floor",
+     "task": "",
+     "ftype": "sheet_vinyl"
+    },
+    {
+     "code": "FL15",
+     "desc": "Ground floor corridors:  EQUAL & APPROVED to Adventurer 2m PVC Nile Brown",
+     "unit": "m2",
+     "price": 37.56,
+     "mat": 30.26,
+     "waste": 15,
+     "use": "floor",
+     "task": "",
+     "ftype": "sheet_vinyl"
+    },
+    {
+     "code": "FL16",
+     "desc": "Ground floor ancillary rooms: EQUAL & APPROVED to Adventurer 2m PVC Nile Brown",
+     "unit": "m2",
+     "price": 47.89,
+     "mat": 27.42,
+     "waste": 15,
+     "use": "floor",
+     "task": "",
+     "ftype": "sheet_vinyl"
+    },
+    {
+     "code": "FL17",
+     "desc": "Upper floor corridors: EQUAL & APPROVED to Bodega 2m PVC Barley / Anthracite",
+     "unit": "m2",
+     "price": 36.58,
+     "mat": 12.43,
+     "waste": 15,
+     "use": "floor",
+     "task": "",
+     "ftype": "sheet_vinyl"
+    },
+    {
+     "code": "FL18",
+     "desc": "Upper floor ancillary rooms: EQUAL & APPROVED to Bodega 2m PVC Barley / Anthracite",
+     "unit": "m2",
+     "price": 30.67,
+     "mat": 12.97,
+     "waste": 15,
+     "use": "floor",
+     "task": "",
+     "ftype": "sheet_vinyl"
+    },
+    {
+     "code": "FL19",
+     "desc": "Lounge: EQUAL & APPROVED to Genus 2m PVC Beachwood / Graphite Storm",
+     "unit": "m2",
+     "price": 47.65,
+     "mat": 32.65,
+     "waste": 15,
+     "use": "floor",
+     "task": "",
+     "ftype": "sheet_vinyl"
+    },
+    {
+     "code": "FL20",
+     "desc": "Bedrooms: EQUAL & APPROVED to  Carezone 4m Aquabac Natural Truffle",
+     "unit": "m2",
+     "price": 50.24,
+     "mat": 19.16,
+     "waste": 15,
+     "use": "floor",
+     "task": "",
+     "ftype": "broadloom"
+    },
+    {
+     "code": "FL21",
+     "desc": "Stairs: EQUAL & APPROVED to  Bodega 2m Aquabac Barley / Anthracite as corridors unless directly off reception / ground floor corridors where Adventurer 2m PVC must be used up to nearest fire door on the above floor (or the full length of the staircase if it is continuous)",
+     "unit": "m2",
+     "price": 47.84,
+     "mat": 22.68,
+     "waste": 15,
+     "use": "floor",
+     "task": "",
+     "ftype": "broadloom"
+    },
+    {
+     "code": "FL22",
+     "desc": "Stair edging: EQUAL & APPROVED to Gradus XT Aluminium 5mm stair edging / trim with white insert to suit step profile",
+     "unit": "step",
+     "price": 30.71,
+     "mat": 26.83,
+     "waste": 0,
+     "use": "nosing",
+     "task": "",
+     "ftype": ""
+    },
+    {
+     "code": "FL23",
+     "desc": "Communal WC / Bath or Shower Room / Care Home en suites: EQUAL & APPROVED to Altro Vinyl \"Otter\" AQ12006",
+     "unit": "m2",
+     "price": 53.72,
+     "mat": 16.02,
+     "waste": 15,
+     "use": "floor",
+     "task": "",
+     "ftype": "safety_vinyl"
+    },
+    {
+     "code": "FL24",
+     "desc": "Dining rooms, plus wet areas in activity rooms and hair salons: EQUAL & APPROVED to Altro Vinyl \"Oak Riche\" WS2A2014",
+     "unit": "m2",
+     "price": 60.08,
+     "mat": 14.66,
+     "waste": 15,
+     "use": "floor",
+     "task": "",
+     "ftype": "safety_vinyl"
+    },
+    {
+     "code": "FL25",
+     "desc": "Single layer of screed 2-3mm maximum",
+     "unit": "m2",
+     "price": 12.06,
+     "mat": 3.91,
+     "waste": "",
+     "use": "latex",
+     "task": "",
+     "ftype": ""
+    },
+    {
+     "code": "FL27",
+     "desc": "Removal and reinstatement of Sanitaryware",
+     "unit": "each",
+     "price": 220.87,
+     "mat": "",
+     "waste": "",
+     "use": "task",
+     "task": "Remove & Reinstate WC's",
+     "ftype": ""
+    },
+    {
+     "code": "FL28",
+     "desc": "Freestanding appliances",
+     "unit": "each",
+     "price": 12.76,
+     "mat": "",
+     "waste": 0,
+     "use": "furn",
+     "task": "",
+     "ftype": ""
+    },
+    {
+     "code": "FL29",
+     "desc": "Coved Skirtings",
+     "unit": "m",
+     "price": 22.98,
+     "mat": 5.33,
+     "waste": 0,
+     "use": "cove",
+     "task": "",
+     "ftype": ""
+    }
+   ]
+  }
+ ],
+ "template": {
+  "name": "Example FM Std Prison Cell",
+  "details": {
+   "desc": "Uplift and replace floor in a prison cell",
+   "quoteText": "- Uplift existing flooring and remove from site.\n- Supply & apply 3mm smoothing compound.\n- Supply & fit Vinyl with welded seams.\n- Supply & apply mastic to perimeter.\n\nNo. of attendances - 1\nNo of attending Engineers - 1 Operative\nHourly rate - 7 Hours @ £36.46/hour",
+   "room": {
+    "dim.w": 2,
+    "dim.l": 4,
+    "fix.Materials": 317.11,
+    "fix.Labour": 381.84,
+    "fix.Consumables": 134.56,
+    "fix.Other": 24.85,
+    "existing": "vinyl",
+    "subtype": "concrete",
+    "subfloor": "latex",
+    "repairPct": 100,
+    "uplift": true,
+    "upliftStuck": false,
+    "asb": "clear",
+    "wasteDisp": true,
+    "wasteCost": 8.37,
+    "latex": true,
+    "latexTask": "Latex 3mm Smoothing Compound for Vinyl / Linoleum / Vinyl Tiles",
+    "latexAdj": 100,
+    "ply": false,
+    "dpm": false,
+    "ftype": "sheet_vinyl",
+    "product": "Tarasafe Standard col Dove Grey with welded seams",
+    "rate": 7.15
+   },
+   "stair": {
+    "asb": "clear"
+   },
+   "tasks": []
+  }
+ },
+ "suppliers": [
+  {
+   "name": "Supplier A",
+   "type": "excel",
+   "file": "supplier-a-price-list.xlsx"
+  },
+  {
+   "name": "Supplier B",
+   "type": "excel",
+   "file": "supplier-b-price-list.xlsx"
+  },
+  {
+   "name": "Supplier C",
+   "type": "pdf",
+   "file": "supplier-c-price-list.xlsx"
+  },
+  {
+   "name": "Supplier D",
+   "type": "pdf",
+   "file": "supplier-d-price-list.xlsx"
+  },
+  {
+   "name": "Supplier E",
+   "type": "pdf",
+   "file": "supplier-e-price-list.xlsx"
+  }
+ ]
+}

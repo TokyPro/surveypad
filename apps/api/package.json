@@ -8,20 +8,27 @@
     "start": "tsx src/main.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
-    "db:seed": "tsx src/db/seed.ts",
+    "db:seed": "tsx src/db/demo.ts",
     "test": "vitest run"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.0",
     "@fastify/cors": "^11.0.0",
+    "@fastify/multipart": "^10.1.10",
+    "@fastify/static": "^11.0.0",
     "@surveypad/engine": "1.0.0",
-    "drizzle-orm": "^0.44.0",
+    "drizzle-orm": "^0.45.4",
     "fastify": "^5.0.0",
     "jose": "^6.0.0",
+    "nodemailer": "^10.6.7",
+    "pdfkit": "^0.21.0",
     "pg": "^8.13.0",
+    "read-excel-file": "^9.3.29",
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@types/nodemailer": "^8.0.2",
+    "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.11.0",
     "drizzle-kit": "^0.31.0"
   }

@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, setToken } from "./api";
+import { api, getToken, isReachable, onReachable, setToken, SIGNED_OUT } from "./api";
+import { claimDevice, forgetCopies } from "./db";
+import { sync } from "./sync";
 import type { User } from "./types";
 
 interface AuthState {
@@ -11,6 +13,7 @@ interface AuthState {
   can: (action: "approve" | "rates" | "admin") => boolean;
 }
 
+const LEAVING = "surveypad_leaving";
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -19,29 +22,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const me = useQuery({
     queryKey: ["me"],
-    queryFn: () => api<{ user: User }>("/auth/me").then((r) => r.user),
+    queryFn: async () => {
+      const { user } = await api<{ user: User }>("/auth/me");
+      await claimDevice(user.id);
+      return user;
+    },
     enabled,
     retry: false,
   });
 
   useEffect(() => {
-    if (me.error && (me.error as { status?: number }).status === 401) {
-      setToken(null);
-      setEnabled(false);
-      qc.clear();
-    }
-  }, [me.error, qc]);
+    // Back to the sign-in page; work typed or waiting stays on the device for the same person.
+    const out = () => { setEnabled(false); qc.clear(); };
+    addEventListener(SIGNED_OUT, out);
+    // Signed out without a network: the server's cookie is cleared as soon as it answers again.
+    const finish = () => {
+      if (isReachable() && !getToken() && localStorage.getItem(LEAVING)) {
+        void api("/auth/logout", { method: "POST" }).then(() => localStorage.removeItem(LEAVING)).catch(() => undefined);
+      }
+    };
+    const stop = onReachable(finish);
+    addEventListener("online", finish);
+    finish();
+    return () => { removeEventListener(SIGNED_OUT, out); removeEventListener("online", finish); stop(); };
+  }, [qc]);
 
   const loginMutation = useMutation({
     mutationFn: async ({ email, password }: { email: string; password: string }) => {
       const r = await api<{ user: User; token: string }>("/auth/login", { method: "POST", body: { email, password } });
+      await claimDevice(r.user.id);
       setToken(r.token);
+      localStorage.removeItem(LEAVING);
       return r.user;
     },
     onSuccess: (user) => {
       setEnabled(true);
       qc.setQueryData(["me"], user);
       qc.invalidateQueries();
+      void sync();
     },
   });
 
@@ -54,10 +72,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await loginMutation.mutateAsync({ email, password });
     },
     logout: () => {
-      void api("/auth/logout", { method: "POST" }).catch(() => undefined);
       setToken(null);
+      localStorage.setItem(LEAVING, "1");
+      void api("/auth/logout", { method: "POST" }).then(() => localStorage.removeItem(LEAVING)).catch(() => undefined);
       setEnabled(false);
       qc.clear();
+      void forgetCopies();
     },
     can: (action) => {
       if (!user) return false;

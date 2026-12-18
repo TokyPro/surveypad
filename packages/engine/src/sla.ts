@@ -11,6 +11,11 @@ export function addWorkingDays(from: Date, days: number, hols: Holidays): Date {
   for (let n = 0; n < days; ) { d = d.plus({ days: 1 }); if (!isOff(d, hols)) n++; }
   return d.toJSDate();
 }
+export function subWorkingDays(from: Date, days: number, hols: Holidays): Date {
+  let d = DateTime.fromJSDate(from, { zone: ZONE });
+  for (let n = 0; n < days; ) { d = d.minus({ days: 1 }); if (!isOff(d, hols)) n++; }
+  return d.toJSDate();
+}
 /** The quote clock runs from the site visit; a deadline on a day off moves to the same time on the next working day. */
 export function quoteDeadline(surveyed: Date, hours: number, hols: Holidays): Date {
   let d = DateTime.fromJSDate(surveyed, { zone: ZONE }).plus({ days: Math.floor(hours / 24) }).plus({ hours: hours % 24 });

@@ -46,12 +46,30 @@ L'approbation enregistre le total approuvé (`approved_total`). Un recalcul qui 
 efface l'approbation ; l'envoi compare le montant approuvé au total courant. Un accord donné
 « pour ce prix exact » ne peut donc pas couvrir un prix différent.
 
-## Mails : outbox et mailer de développement
+## Mails : SMTP, ou simple enregistrement
 
-`send` vérifie tous les blocages, appelle `Mailer.send`, puis fige la révision et écrit une
-ligne `outbox`. Le mailer de développement (`dev-outbox`) ne fait qu'enregistrer le message ;
-brancher Microsoft Graph revient à fournir une autre implémentation de `Mailer` dans
-`lib/deps.ts`. Une révision n'est marquée « envoyée » que si le mailer répond.
+`send` vérifie tous les blocages, produit le PDF, appelle `Mailer.send`, puis fige la révision et
+écrit une ligne `outbox`. Avec `SMTP_URL`, le message part avec le PDF joint ; sans, le mailer
+`dev-outbox` ne fait qu'enregistrer et l'écran l'indique. Une révision n'est marquée « envoyée »
+que si le serveur de messagerie accepte le message. Microsoft Graph serait un autre `Mailer`.
+
+## PDF : pdfkit plutôt que Playwright
+
+Le plan prévoyait Playwright, qui impose un navigateur complet sur le serveur. Le devis est un
+document simple : pdfkit suffit. Le fichier envoyé est conservé (`quote_revisions.pdf_key`) et
+resservi tel quel ; il n'est jamais régénéré. Les conditions imprimées sont provisoires.
+
+## Fichiers : disque local derrière une interface
+
+Photos et PDF vont dans `FILES_DIR` par l'interface `Storage` ; Azure Blob en sera une autre
+implémentation. Les noms sont générés par le serveur et le type est lu dans le contenu.
+
+## Hors ligne : un seul chemin d'enregistrement
+
+Une pièce s'enregistre toujours d'abord dans IndexedDB, puis la file l'envoie, avec ou sans réseau :
+il n'y a pas de second code rarement essayé. La tablette choisit les identifiants (`version: 0` crée
+la pièce), et renvoyer le même contenu ne crée ni doublon ni conflit. Les données en attente sont
+liées au compte : elles restent sur l'appareil après déconnexion, les copies de lecture sont effacées.
 
 ## Dates et jours fériés
 
@@ -59,17 +77,29 @@ Les délais sont calculés en `Europe/London` par le moteur (Luxon). Les jours f
 fichier officiel gov.uk (`apps/api/src/db/data/bank-holidays.json`), pour les trois régions et
 toutes les années publiées — l'Écosse est donc couverte, contrairement à l'ancien outil.
 
-## Barème de démonstration
+## Données de démonstration
 
-Le seed crée un barème « Demo rate book » avec des coûts d'exemple (5 £/m² main-d'œuvre,
-2 £/m² consommables) pour que l'application soit utilisable dès l'installation. Il doit être
-remplacé par le vrai barème Crown via l'import CSV avant tout usage réel.
+`db:seed` (`apps/api/src/db/demo.ts`) reprend les données de la page « SurveyPad demo » : comptes,
+agences, tarifs, catalogue produits, modèle à prix fixe et 7 dossiers, datés par rapport au jour du
+chargement. Tous ces prix sont inventés ; les vrais tarifs de Crown s'importent avant tout usage réel.
+Le script n'ajoute que ce qui manque et archive le barème « Demo rate book » s'il est encore en place.
+Les montants de J-24098, J-24114 et J-24117 sont ceux de la page, au centime ; un test le vérifie.
+Comme dans la page, le type de support et le contrôle amiante manquent : à remplir avant un envoi.
 
-## Import de tarifs en CSV
+Les produits (`products`) sont une simple liste de prix consultable : choisir un produit dans une pièce
+recopie son coût. Il n'y a pas encore d'écran d'import pour eux.
 
-L'import lit un CSV (`task,unit,category,cost,basis,group,note`) avec aperçu avant création
-d'un brouillon, puis activation. La lecture directe d'un `.xlsx` viendra avec une bibliothèque
-dédiée ; le format de colonnes est prévu pour un export Excel en CSV.
+## Marque
+
+Le logo (`packages/engine/src/logo.ts`) est le tracé exact de la page, commun à l'interface et au PDF.
+Les polices sont les mêmes : Barlow Condensed, IBM Plex Sans et IBM Plex Mono (Google Fonts). Le PDF
+garde Helvetica pour son texte.
+
+## Import de tarifs en Excel ou CSV
+
+Le serveur lit le classeur (`lib/workbook.ts`, feuille contenant « Task or material ») et renvoie des
+lignes ; l'interface les affiche dans le même éditeur que le CSV. Les lignes illisibles sont listées.
+Le format a été essayé sur un classeur de test, pas encore sur le vrai classeur de Crown.
 
 ## Numérotation et montants
 

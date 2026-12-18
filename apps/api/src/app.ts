@@ -1,6 +1,8 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
+import multipart from "@fastify/multipart";
+import fastifyStatic from "@fastify/static";
 import { registerAuth } from "./lib/auth.js";
 import { HttpError } from "./lib/errors.js";
 import type { Deps } from "./lib/deps.js";
@@ -11,24 +13,33 @@ import { registerRateRoutes } from "./routes/rates.js";
 import { registerSettingsRoutes } from "./routes/settings.js";
 import { registerAdminRoutes } from "./routes/admin.js";
 import { registerTemplateRoutes } from "./routes/templates.js";
+import { registerFileRoutes } from "./routes/files.js";
+import { registerLibraryRoutes } from "./routes/library.js";
+import { registerSheetRoutes } from "./routes/sheets.js";
+import { registerRamsRoutes } from "./routes/rams.js";
 import "./types.js";
 
 export interface AppOptions {
   deps: Deps;
-  logger?: boolean;
+  logger?: boolean | { level: string };
+  /** Folder of the built interface, served by the API when it is hosted as one application. */
+  webDir?: string;
 }
 
-export function buildApp({ deps, logger = false }: AppOptions): FastifyInstance {
+export function buildApp({ deps, logger = false, webDir }: AppOptions): FastifyInstance {
   const app = Fastify({ logger, trustProxy: true });
   app.register(cookie);
   app.register(cors, { origin: true, credentials: true });
+  app.register(multipart, { limits: { files: 1, fileSize: 15 * 1024 * 1024 } });
+  if (webDir) app.register(fastifyStatic, { root: webDir });
   registerAuth(app, deps.db, deps.secret);
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof HttpError) {
       return reply.code(err.status).send({ error: { code: err.code, message: err.message, details: err.details ?? null } });
     }
-    const pgCode = (err as { code?: string }).code;
+    // Drizzle wraps the PostgreSQL error, whose code is then on `cause`.
+    const pgCode = (err as { cause?: { code?: string } }).cause?.code ?? (err as { code?: string }).code;
     if (pgCode === "23505") {
       return reply.code(409).send({ error: { code: "duplicate", message: "This record already exists", details: null } });
     }
@@ -41,7 +52,6 @@ export function buildApp({ deps, logger = false }: AppOptions): FastifyInstance 
       return reply.code(statusCode).send({ error: { code: "bad_request", message, details: null } });
     }
     req.log.error({ err }, "unhandled error");
-    console.error(err);
     return reply.code(500).send({ error: { code: "internal_error", message: "Something went wrong on the server", details: null } });
   });
 
@@ -54,9 +64,16 @@ export function buildApp({ deps, logger = false }: AppOptions): FastifyInstance 
   registerSettingsRoutes(app, deps);
   registerAdminRoutes(app, deps);
   registerTemplateRoutes(app, deps);
+  registerFileRoutes(app, deps);
+  registerLibraryRoutes(app, deps);
+  registerSheetRoutes(app, deps);
+  registerRamsRoutes(app, deps);
 
   app.setNotFoundHandler((req, reply) => {
-    reply.code(404).send({ error: { code: "not_found", message: `No route for ${req.method} ${req.url}`, details: null } });
+    if (webDir && req.method === "GET" && !req.url.startsWith("/api") && req.headers.accept?.includes("text/html")) {
+      return reply.sendFile("index.html");
+    }
+    return reply.code(404).send({ error: { code: "not_found", message: `No route for ${req.method} ${req.url}`, details: null } });
   });
 
   return app;

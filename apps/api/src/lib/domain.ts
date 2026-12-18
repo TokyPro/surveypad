@@ -1,9 +1,9 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, or } from "drizzle-orm";
 import {
-  DEFAULT_SETTINGS, priceJob, pricingSchema, settingsSchema, slaOf,
-  type Category, type FixedPrices, type Priced, type Pricing, type Rate, type Room, type RoomTemplate, type Settings, type Sla,
+  DEFAULT_SETTINGS, priceJob, priceListSchema, pricingSchema, settingsSchema, slaOf,
+  type Category, type FixedPrices, type PriceList, type Priced, type Pricing, type Rate, type Room, type RoomTemplate, type Settings, type Sla,
 } from "@surveypad/engine";
-import { bankHolidays, quoteRevisions, rateBooks, rateItems, roomTemplates, rooms as roomsTable, settings as settingsTable } from "../db/schema.js";
+import { bankHolidays, files, library, quoteRevisions, rateBooks, rateItems, roomTemplates, rooms as roomsTable, settings as settingsTable } from "../db/schema.js";
 import type { Db } from "../db/client.js";
 
 export type Region = "england_wales" | "scotland" | "northern_ireland";
@@ -59,9 +59,28 @@ export async function getTemplate(db: Db, id: string | null): Promise<RoomTempla
   };
 }
 
-export async function loadRooms(db: Db, jobId: string): Promise<Room[]> {
+/** A client price list, from the library document "pricelists". */
+export async function getPriceList(db: Db, id: string | null): Promise<PriceList | null> {
+  if (!id) return null;
+  const [row] = await db.select({ data: library.data }).from(library).where(eq(library.kind, "pricelists")).limit(1);
+  const found = (row?.data as { lists?: { id?: string }[] } | undefined)?.lists?.find((l) => l.id === id);
+  return found ? priceListSchema.parse(found) : null;
+}
+
+/** The version travels with each room so a tablet can tell the server which copy it changed. */
+export async function loadVersionedRooms(db: Db, jobId: string): Promise<(Room & { version: number })[]> {
   const rows = await db.select().from(roomsTable).where(eq(roomsTable.jobId, jobId)).orderBy(asc(roomsTable.position), asc(roomsTable.updatedAt));
-  return rows.map((r) => ({ ...(r.data as Omit<Room, "id">), id: r.id }));
+  return rows.map((r) => ({ ...(r.data as Omit<Room, "id">), id: r.id, version: r.version }));
+}
+
+/** Rooms as they are priced and fingerprinted: without their version number. */
+export async function loadRooms(db: Db, jobId: string): Promise<Room[]> {
+  return (await loadVersionedRooms(db, jobId)).map(({ version: _v, ...room }) => room);
+}
+
+export async function listPhotos(db: Db, jobId: string) {
+  return db.select({ id: files.id, roomId: files.roomId, kind: files.kind, caption: files.caption, meta: files.meta, createdByName: files.createdByName, createdAt: files.createdAt })
+    .from(files).where(and(eq(files.jobId, jobId), isNull(files.removedAt))).orderBy(asc(files.createdAt));
 }
 
 export interface PricingContext {
@@ -69,19 +88,22 @@ export interface PricingContext {
   rates: Rate[];
   pricing: Pricing;
   template: RoomTemplate | null;
+  priceList?: PriceList | null;
   pinnedRates: Record<string, Rate>;
 }
 
 export async function loadPricingContext(db: Db, job: { pricing: unknown }, pinnedRates: Record<string, Rate> = {}): Promise<PricingContext> {
   const pricing = parsePricing(job.pricing);
-  const [settings, rates, template] = await Promise.all([getSettings(db), getRates(db), getTemplate(db, pricing.templateId)]);
-  return { settings, rates, pricing, template, pinnedRates };
+  const [settings, rates, template, priceList] = await Promise.all([
+    getSettings(db), getRates(db), getTemplate(db, pricing.templateId), getPriceList(db, pricing.priceListId),
+  ]);
+  return { settings, rates, pricing, template, priceList, pinnedRates };
 }
 
 export function priceRooms(rooms: Room[], ctx: PricingContext): Priced {
   return priceJob({
     rooms, pricing: ctx.pricing, rates: ctx.rates, settings: ctx.settings,
-    template: ctx.template, pinnedRates: ctx.pinnedRates,
+    template: ctx.template, priceList: ctx.priceList, pinnedRates: ctx.pinnedRates,
   });
 }
 
@@ -90,11 +112,12 @@ export interface SlaJob {
   surveyedAt: Date | null;
   firstSentAt: Date | null;
   status: string;
+  jobState?: string;
 }
 
 export function jobSla(job: SlaJob, settings: Settings, hols: ReadonlySet<string>, now = new Date()): Sla {
   return slaOf(
-    { requestedAt: job.requestedAt, surveyedAt: job.surveyedAt, firstSentAt: job.firstSentAt, closed: job.status === "closed" || job.status === "cancelled" },
+    { requestedAt: job.requestedAt, surveyedAt: job.surveyedAt, firstSentAt: job.firstSentAt, closed: job.status === "closed" || job.status === "cancelled" || (job.jobState ?? "active") !== "active" },
     settings, hols, now,
   );
 }
@@ -102,6 +125,11 @@ export function jobSla(job: SlaJob, settings: Settings, hols: ReadonlySet<string
 export async function listRevisions(db: Db, jobId: string): Promise<RevisionRow[]> {
   return db.select().from(quoteRevisions).where(eq(quoteRevisions.jobId, jobId)).orderBy(asc(quoteRevisions.revisionNo));
 }
+
+/** A send interrupted by a server crash frees the draft after this long. */
+const SEND_LIMIT = 5 * 60_000;
+export const isSending = (r: RevisionRow, now: Date) => r.sendingAt !== null && now.getTime() - r.sendingAt.getTime() < SEND_LIMIT;
+export const notSending = (now: Date) => or(isNull(quoteRevisions.sendingAt), lt(quoteRevisions.sendingAt, new Date(now.getTime() - SEND_LIMIT)));
 
 export function currentRevision(rows: RevisionRow[]): RevisionRow | null {
   return rows.length ? rows[rows.length - 1]! : null;
@@ -132,7 +160,9 @@ export function revisionDto(r: RevisionRow) {
     amendmentReason: r.amendmentReason,
     sent: r.sentAt ? { at: r.sentAt, byName: r.sentByName, deliveredTo: r.deliveredTo, delivery: r.delivery } : null,
     sentAt: r.sentAt,
-    accepted: r.acceptedAt ? { at: r.acceptedAt, byName: r.acceptedByName } : null,
+    accepted: r.acceptedAt
+      ? { at: r.acceptedAt, byName: r.acceptedByName, ...((r.delivery as { acceptance?: { method?: string; poReceived?: boolean } } | null)?.acceptance ?? {}) }
+      : null,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
   };

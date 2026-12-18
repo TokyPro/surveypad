@@ -1,0 +1,1 @@
+ALTER TABLE "quote_revisions" ADD COLUMN "sending_at" timestamp with time zone;

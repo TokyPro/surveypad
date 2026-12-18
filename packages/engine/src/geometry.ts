@@ -1,11 +1,14 @@
 import type { Room } from "./schema.js";
+import { stairSizes } from "./stairs.js";
+
+export { stairSizes, type StairSizes } from "./stairs.js";
 
 export type Point = [number, number];
 export type Outline =
   | { ok: true; points: Point[]; area: number; perimeter: number; width: number; length: number; skewDeg: number }
   | { ok: false; reason: string };
 
-const polygonArea = (p: Point[]) =>
+export const polygonArea = (p: Point[]) =>
   Math.abs(p.reduce((t, a, i) => { const b = p[(i + 1) % p.length]!; return t + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
 
 /**
@@ -40,7 +43,7 @@ export function solveOutline(sketch: Point[], walls: (number | null)[]): Outline
     }
     skewDeg = (Math.max(...angle.map((a, i) => Math.abs(a - start[i]!))) * 180) / Math.PI;
     if (Math.hypot(...g) > 1e-4 || skewDeg > 30)
-      return { ok: false, reason: "These wall lengths can't make the shape that was sketched. Check the measurements or redraw the outline." };
+      return { ok: false, reason: "These wall lengths can't make the shape that was sketched: at least one wall would have to turn a long way. Check the measurements, or redraw the outline on the Sketch step." };
   }
   let x = 0, y = 0;
   const raw = angle.map((a, i): Point => { const p: Point = [x, y]; x += len[i]! * Math.cos(a); y += len[i]! * Math.sin(a); return p; });
@@ -55,26 +58,11 @@ export function solveOutline(sketch: Point[], walls: (number | null)[]): Outline
 export const rectangle = (w: number, l: number): Point[] => [[0, 0], [w, 0], [w, l], [0, l]];
 
 export function roomOutline(r: Room): Outline {
+  if (r.outlineOpen) return { ok: false, reason: "Finish the room outline on the Sketch step." };
   if (r.outline.length) return solveOutline(r.outline, r.walls);
   const w = r.width ?? 0, l = r.length ?? 0;
   if (!(w > 0 && l > 0)) return { ok: false, reason: "Enter the width and length." };
   return { ok: true, points: rectangle(w, l), area: w * l, perimeter: 2 * (w + l), width: w, length: l, skewDeg: 0 };
-}
-
-export interface StairSizes {
-  steps: number; width: number; area: number; stepMetres: number; landingArea: number;
-  /** Area plus fitting allowances: 5 cm a step for the nosing wrap and 10 cm on the width. */
-  materialArea: number;
-}
-export function stairSizes(r: Room): StairSizes | null {
-  const s = r.stairs, n = s.steps ?? 0, w = s.width ?? 0, riser = s.riser ?? 0, tread = s.tread ?? 0;
-  if (!(n > 0 && w > 0 && riser > 0 && tread > 0)) return null;
-  const going = n * tread;
-  return {
-    steps: n, width: w, stepMetres: n * w, landingArea: s.landings * w * w,
-    area: going * w + n * riser * w + s.landings * w * w,
-    materialArea: (going + n * riser + n * 0.05) * (w + 0.1) + s.landings * (w + 0.1) * (w + 0.1),
-  };
 }
 
 export function roomSize(r: Room): { area: number; perimeter: number } {

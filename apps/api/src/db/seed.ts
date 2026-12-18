@@ -4,8 +4,7 @@ import { fileURLToPath } from "node:url";
 import { count } from "drizzle-orm";
 import { AUTOMATIC_TASKS, DEFAULT_SETTINGS, type Category } from "@surveypad/engine";
 import { bankHolidays, branches, rateBooks, rateItems, settings, users } from "./schema.js";
-import { createDb, databaseUrl } from "./client.js";
-import { runMigrations } from "./migrate.js";
+import type { Db } from "./client.js";
 import { hashPassword } from "../lib/password.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -17,20 +16,22 @@ const REGION_KEYS: Record<string, "england_wales" | "scotland" | "northern_irela
   "northern-ireland": "northern_ireland",
 };
 
-export async function seed(db: ReturnType<typeof createDb>["db"], options: { password?: string; log?: (m: string) => void } = {}) {
-  const log = options.log ?? (() => {});
-  const password = options.password ?? process.env.SEED_PASSWORD ?? "surveypad-demo";
-
-  // Bank holidays: official list from gov.uk, all regions and years published.
-  const holidaysFile = path.join(here, "data", "bank-holidays.json");
-  const raw = JSON.parse(readFileSync(holidaysFile, "utf8")) as Record<string, { events: { title: string; date: string }[] }>;
+/** Bank holidays: official list from gov.uk, all regions and years published. */
+export async function seedBankHolidays(db: Db, log: (m: string) => void) {
+  const raw = JSON.parse(readFileSync(path.join(here, "data", "bank-holidays.json"), "utf8")) as Record<string, { events: { title: string; date: string }[] }>;
   const rows = Object.entries(raw).flatMap(([key, division]) =>
     REGION_KEYS[key] ? division.events.map((e) => ({ region: REGION_KEYS[key]!, day: e.date, name: e.title })) : [],
   );
-  if (rows.length) {
-    await db.insert(bankHolidays).values(rows).onConflictDoNothing();
-    log(`bank holidays: ${rows.length} dates`);
-  }
+  await db.insert(bankHolidays).values(rows).onConflictDoNothing();
+  log(`bank holidays: ${rows.length} dates`);
+}
+
+/** A small neutral set for the tests. `npm run db:seed` loads the demo data instead: see demo.ts. */
+export async function seed(db: Db, options: { password?: string; log?: (m: string) => void } = {}) {
+  const log = options.log ?? (() => {});
+  const password = options.password ?? process.env.SEED_PASSWORD ?? "surveypad-demo";
+
+  await seedBankHolidays(db, log);
 
   const [branchCount] = await db.select({ n: count() }).from(branches);
   if (Number(branchCount?.n ?? 0) === 0) {
@@ -75,11 +76,4 @@ export async function seed(db: ReturnType<typeof createDb>["db"], options: { pas
     await db.insert(settings).values({ data: DEFAULT_SETTINGS });
     log("settings: defaults");
   }
-}
-
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const { db, pool } = createDb(databaseUrl());
-  await runMigrations(db);
-  await seed(db, { log: console.log });
-  await pool.end();
 }

@@ -26,14 +26,15 @@ export const FINISH: Record<Finish, FinishInfo> = {
   loose_lay: { label: "Loose Lay Tiles", colour: "#C2674A", waste: 5, ...fit("Loose Lay Tiles"), latex: LATEX_VINYL, unit: { tile: [0.5, 0.5] } },
 };
 
-export const OBSTACLE: Record<Obstacle, { label: string; task: string }> = {
+export const OBSTACLE: Record<Obstacle, { label: string; task: string | null }> = {
   radiator: { label: "Radiators", task: "Cut around radiator or pipework" },
   pipework: { label: "Pipework", task: "Cut around radiator or pipework" },
   wc: { label: "WCs", task: "Remove & Reinstate WC's" },
   furniture: { label: "Fixed furniture", task: "Cut around fixed furniture" },
-  floorbox: { label: "Floor boxes / grommets", task: "Floor Box / Grommetts - Install & Fit" },
-  ramp: { label: "Level changes", task: "PVC Ramp Edge Floor Height Transition Strip" },
-  access: { label: "Access issues", task: "Restricted access allowance" },
+  floorbox: { label: "Floor Box / Grommetts", task: "Floor Box / Grommetts - Install & Fit" },
+  ramp: { label: "Threshold or level change", task: "PVC Ramp Edge Floor Height Transition Strip" },
+  access: { label: "Access issue", task: "Restricted access allowance" },
+  other: { label: "Other obstacle", task: null },
 };
 
 /** Every task the engine adds by itself. A rate book missing one of these can't price every survey. */

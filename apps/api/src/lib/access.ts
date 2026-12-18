@@ -6,7 +6,7 @@ export interface JobScope {
   firstSentAt: Date | null;
 }
 
-/** Surveyors see their own dossiers, managers their branch, administrators everything. */
+/** Surveyors see their own jobs, managers their branch, administrators everything. */
 export function canViewJob(user: AppUser, job: JobScope): boolean {
   if (user.role === "admin") return true;
   if (user.role === "manager") return job.branchId === user.branchId;
@@ -21,7 +21,7 @@ export function canApprove(user: AppUser): boolean {
   return user.role === "admin" || user.role === "manager";
 }
 
-/** A dossier that has never been sent may be removed by its surveyor or manager; an admin can always remove one. */
+/** A job that has never been sent may be removed by its surveyor or manager; an admin can always remove one. */
 export function canDeleteJob(user: AppUser, job: JobScope): boolean {
   if (user.role === "admin") return true;
   return job.firstSentAt === null && canViewJob(user, job);
