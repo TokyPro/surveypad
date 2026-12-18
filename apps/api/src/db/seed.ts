@@ -1,13 +1,11 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { count } from "drizzle-orm";
 import { AUTOMATIC_TASKS, DEFAULT_SETTINGS, type Category } from "@surveypad/engine";
 import { bankHolidays, branches, rateBooks, rateItems, settings, users } from "./schema.js";
 import type { Db } from "./client.js";
 import { hashPassword } from "../lib/password.js";
+// Imported, not read from disk: the API also runs bundled, as a serverless function.
+import bankHolidaysData from "./data/bank-holidays.json" with { type: "json" };
 
-const here = path.dirname(fileURLToPath(import.meta.url));
 const LABOUR = /Install|Uplift|Apply|Fix |Cut |Remove|Move|Trim|Handling/;
 
 const REGION_KEYS: Record<string, "england_wales" | "scotland" | "northern_ireland"> = {
@@ -18,7 +16,7 @@ const REGION_KEYS: Record<string, "england_wales" | "scotland" | "northern_irela
 
 /** Bank holidays: official list from gov.uk, all regions and years published. */
 export async function seedBankHolidays(db: Db, log: (m: string) => void) {
-  const raw = JSON.parse(readFileSync(path.join(here, "data", "bank-holidays.json"), "utf8")) as Record<string, { events: { title: string; date: string }[] }>;
+  const raw = bankHolidaysData as Record<string, { events: { title: string; date: string }[] }>;
   const rows = Object.entries(raw).flatMap(([key, division]) =>
     REGION_KEYS[key] ? division.events.map((e) => ({ region: REGION_KEYS[key]!, day: e.date, name: e.title })) : [],
   );

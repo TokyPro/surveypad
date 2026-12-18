@@ -1,11 +1,9 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { eq } from "drizzle-orm";
 import { DEFAULT_MATERIALS, priceListSchema, templateDetailsSchema, type PriceList, type TemplateDetails } from "@surveypad/engine";
 import { priceListsSchema, stockSchema, type Stock } from "../lib/library.js";
 import { library, priceSources, products, roomTemplates } from "./schema.js";
 import type { Db } from "./client.js";
+import ratesLibraryData from "./data/rates-library.json" with { type: "json" };
 
 interface Data {
   stock: Stock["items"];
@@ -17,7 +15,7 @@ const OWN = "Crown's own product list", BY = "SurveyPad";
 
 /** Price sources, materials, warehouse stock, client price lists and the answers of the fixed price room. Every price is made up. */
 export async function seedRatesLibrary(db: Db, log: (m: string) => void) {
-  const data = JSON.parse(readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "data", "rates-library.json"), "utf8")) as Data;
+  const data = ratesLibraryData as unknown as Data;
   const now = new Date(), have = new Set((await db.select({ name: priceSources.name, builtIn: priceSources.builtIn }).from(priceSources)).flatMap((s) => [s.name, ...(s.builtIn ? [OWN] : [])]));
   const counts = new Map<string, number>();
   for (const p of await db.select({ source: products.source }).from(products)) counts.set(p.source, (counts.get(p.source) ?? 0) + 1);

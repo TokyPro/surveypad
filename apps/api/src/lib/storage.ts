@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { getStore } from "@netlify/blobs";
 
-/** Azure Blob Storage goes behind this interface once the app is hosted. */
+/** Files on disk locally, Netlify Blobs when hosted on Netlify. */
 export interface Storage {
   put(folder: string, ext: string, data: Buffer): Promise<string>;
   get(key: string): Promise<Buffer>;
@@ -24,6 +25,26 @@ export function diskStorage(root = process.env.FILES_DIR ?? DEFAULT_DIR): Storag
     },
     get: (key) => readFile(path.join(root, key)),
     drop: (key) => rm(path.join(root, key), { force: true }),
+  };
+}
+
+/** Netlify Blobs: used by the Netlify function, where the disk does not outlive a request. Strong reads, so a photo shows as soon as it is sent. */
+export function blobStorage(name = "surveypad-files"): Storage {
+  // Opened on first use: Netlify sets up the Blobs context for the request.
+  let opened: ReturnType<typeof getStore> | undefined;
+  const store = () => (opened ??= getStore({ name, consistency: "strong" }));
+  return {
+    async put(folder, ext, data) {
+      const key = `${folder}/${randomUUID()}.${ext}`;
+      await store().set(key, new Uint8Array(data).buffer);
+      return key;
+    },
+    async get(key) {
+      const data = await store().get(key, { type: "arrayBuffer" });
+      if (!data) throw Object.assign(new Error(`File not found: ${key}`), { code: "ENOENT" });
+      return Buffer.from(data);
+    },
+    drop: (key) => store().delete(key),
   };
 }
 

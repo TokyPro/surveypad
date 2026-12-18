@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { and, eq, inArray, max, sql } from "drizzle-orm";
@@ -19,6 +18,7 @@ import {
 import { getHolidays, getRates, getSettings, priceRooms } from "../lib/domain.js";
 import { surveyHash } from "../lib/dto.js";
 import { hashPassword, verifyPassword } from "../lib/password.js";
+import demoData from "./data/demo.json" with { type: "json" };
 
 /*
  * The data of the "SurveyPad demo" page: accounts, branches, task rates, product prices, the fixed price room and the
@@ -30,7 +30,7 @@ interface DemoFile {
   products: { source: string; name: string; finish: string; cost: number; supplier: string; maker: string; unit: string }[];
   template: { name: string; client: string; room: FixedPrices };
 }
-const demo = JSON.parse(readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "data", "demo.json"), "utf8")) as DemoFile;
+const demo = demoData as unknown as DemoFile;
 
 const BRANCHES = ["Cardiff", "Cheshire", "London", "Northeast", "Scotland", "Facilities", "Resin", "Direct"];
 const ACCOUNTS = [

@@ -51,6 +51,33 @@ ligne complet (ouverture sans réseau) n'existe que sur cette version, en HTTPS 
 Tests : `npm test` (moteur et API, sur la base `surveypad_test`,
 `TEST_DATABASE_URL` pour la changer). Vérification de types : `npm run typecheck`.
 
+## Déployer sur Netlify
+
+Le dépôt est prêt pour Netlify (`netlify.toml`) : l'interface est servie comme site statique et toute
+l'API tourne dans une seule fonction (`netlify/functions/api.mts`, chemin `/api/*`), qui reprend
+les routes Fastify sans les modifier. Les photos et PDF vont dans **Netlify Blobs** (store
+`surveypad-files`). Il faut un PostgreSQL hébergé : **Netlify DB** (Neon) fournit `NETLIFY_DATABASE_URL`
+tout seul. Sinon, renseigner `DATABASE_URL` avec l'URL *poolée* d'un autre fournisseur.
+
+1. Créer le site depuis ce dépôt (Git) : base = racine, la commande et le dossier publié viennent de `netlify.toml`.
+2. Variables d'environnement (portée build **et** functions) :
+
+| Variable | Rôle |
+|---|---|
+| `SURVEYPAD_JWT_SECRET` | Obligatoire. Chaîne aléatoire longue, signe les sessions. |
+| `DATABASE_URL` | Seulement sans Netlify DB. |
+| `SURVEYPAD_SEED_DEMO=1` | Charge les données de démonstration au build. **À retirer** dès qu'il y a de vrais comptes : les mots de passe de démo sont publics. |
+| `SMTP_URL`, `MAIL_FROM`, `COMPANY_*` | Comme en local. |
+| `DB_POOL_MAX` | Connexions par instance de fonction (3 par défaut). |
+
+3. Chaque build applique les migrations (`scripts/netlify-build.mjs`) avant de construire l'interface ; il
+   échoue si la base ou le secret manquent.
+
+Limites de Netlify à connaître : une requête ne peut pas dépasser 6 Mo (les photos sont réduites sur la
+tablette, donc ça passe ; un fichier plus lourd (classeur de tarifs, devis Excel) sera refusé) et une fonction s'arrête
+après 10 s par défaut (26 s sur demande au support / offres payantes) : surveiller le chiffrage et les PDF
+des gros dossiers.
+
 ## Ce qui fonctionne
 
 - **Socle** : comptes, rôles (surveyor / manager / admin), branches, session signée (JWT + cookie
