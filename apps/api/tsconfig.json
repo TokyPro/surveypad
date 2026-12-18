@@ -1,5 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "types": ["node"] },
+  "compilerOptions": {
+    "types": ["node"],
+    // Netlify bundles functions with only relative imports inlined: this makes the workspace engine one of them.
+    "paths": { "@surveypad/engine": ["../../packages/engine/src/index.ts"] }
+  },
   "include": ["src", "test", "drizzle.config.ts", "../../netlify"]
 }
